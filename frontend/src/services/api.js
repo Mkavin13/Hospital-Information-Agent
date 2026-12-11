@@ -1,12 +1,18 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim() || (import.meta.env.DEV ? 'http://localhost:8081/api' : '');
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+apiClient.interceptors.request.use(config => {
+  if (!API_BASE_URL) throw new Error('VITE_API_BASE_URL is not configured.');
+  return config;
 });
 
 export const getDoctors = async () => {
@@ -51,6 +57,9 @@ export const getContact = async () => {
 
 export const sendChatMessage = async (message) => {
   const response = await apiClient.post('/chat', { message });
+  if (typeof response.data?.answer !== 'string' || !response.data.answer.trim()) {
+    throw new Error('Invalid chatbot response from backend.');
+  }
   return response.data;
 };
 
