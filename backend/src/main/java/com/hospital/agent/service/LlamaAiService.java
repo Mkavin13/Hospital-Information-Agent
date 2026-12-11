@@ -33,7 +33,7 @@ public class LlamaAiService implements AiService {
     @Override
     public String generateResponse(String prompt, String context) {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            return "ERROR: Llama 3 / Groq API key is missing. Please configure LLAMA_API_KEY in your application.properties or set the environment variable.";
+            throw new IllegalStateException("AI provider key is missing.");
         }
 
         try {
@@ -62,13 +62,14 @@ public class LlamaAiService implements AiService {
                     Map<?, ?> firstChoice = (Map<?, ?>) choices.get(0);
                     Map<?, ?> responseMessage = (Map<?, ?>) firstChoice.get("message");
                     if (responseMessage != null) {
-                        return (String) responseMessage.get("content");
+                        Object content = responseMessage.get("content");
+                        if (content instanceof String answer && !answer.isBlank()) return answer;
                     }
                 }
             }
-            return "I apologize, I received an invalid response structure from the Llama AI service.";
+            throw new IllegalStateException("Invalid AI response.");
         } catch (Exception e) {
-            return "I apologize, but I am unable to connect to the Llama AI service right now. Details: " + e.getMessage();
+            throw new IllegalStateException("AI provider request failed.", e);
         }
     }
 }

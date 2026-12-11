@@ -30,7 +30,7 @@ public class GeminiAiService implements AiService {
     @Override
     public String generateResponse(String prompt, String context) {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            return "ERROR: Gemini API key is missing. Please configure GEMINI_API_KEY in your application.properties or set the environment variable.";
+            throw new IllegalStateException("AI provider key is missing.");
         }
 
         try {
@@ -65,14 +65,15 @@ public class GeminiAiService implements AiService {
                         List<?> parts = (List<?>) content.get("parts");
                         if (parts != null && !parts.isEmpty()) {
                             Map<?, ?> firstPart = (Map<?, ?>) parts.get(0);
-                            return (String) firstPart.get("text");
+                            Object answer = firstPart.get("text");
+                            if (answer instanceof String text && !text.isBlank()) return text;
                         }
                     }
                 }
             }
-            return "I apologize, I received an invalid response structure from the Gemini AI service.";
+            throw new IllegalStateException("Invalid AI response.");
         } catch (Exception e) {
-            return "I apologize, but I am unable to connect to the Gemini AI service right now. Details: " + e.getMessage();
+            throw new IllegalStateException("AI provider request failed.", e);
         }
     }
 }
